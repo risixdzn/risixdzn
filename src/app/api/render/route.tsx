@@ -1,19 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Readme } from "@/components/Readme";
+import { fontFaces } from "@/lib/font";
+import { sections } from "@/lib/sections";
+import { svg } from "@/lib/svg";
+import { parseTheme, themes } from "@/lib/theme";
+
+// The clock and the timeline's "now" change, so never prerender this.
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-    const section = request.nextUrl.searchParams.get("section");
-    let content = ``;
+    const name = request.nextUrl.searchParams.get("section");
+    const theme = themes[parseTheme(request.nextUrl.searchParams.get("theme"))];
 
-    if (!section) return NextResponse.json("No section specified", { status: 400 });
+    if (!name) return NextResponse.json("No section specified", { status: 400 });
+    const build = sections[name];
+    if (!build) return NextResponse.json("Invalid section specified", { status: 400 });
 
-    if (section == "readme") {
-        content = Readme();
-    } else {
-        return NextResponse.json("Invalid section specified", { status: 400 });
-    }
+    const section = build();
+    const font = await fontFaces(section.fonts);
 
-    return new Response(content, {
+    return new Response(svg({ theme, font, ...section }), {
         headers: {
             "content-type": "image/svg+xml",
             "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate",
